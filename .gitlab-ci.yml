@@ -1,0 +1,31 @@
+image: docker:26
+
+services:
+  - docker:26-dind
+
+variables:
+  DOCKER_TLS_CERTDIR: ""
+  REGISTRY: ghcr.io
+  IMAGE_NAME: woohyeondev/tube-standard-api
+  IMAGE_TAG: $CI_COMMIT_SHA
+
+stages:
+  - build
+
+build_and_push:
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+  before_script:
+    # GHCR 로그인
+    - echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
+
+  script:
+    # Docker 이미지 빌드
+    - docker build -t $REGISTRY/$IMAGE_NAME:$IMAGE_TAG .
+    - docker tag $REGISTRY/$IMAGE_NAME:$IMAGE_TAG $REGISTRY/$IMAGE_NAME:latest
+
+    # Docker 이미지 Push
+    - docker push $REGISTRY/$IMAGE_NAME:$IMAGE_TAG
+    - docker push $REGISTRY/$IMAGE_NAME:latest
