@@ -5,9 +5,8 @@ services:
 
 variables:
   DOCKER_TLS_CERTDIR: ""
-  REGISTRY: ghcr.io
-  IMAGE_NAME: woohyeondev/tube-standard-api
   IMAGE_TAG: $CI_COMMIT_SHA
+  IMAGE_LATEST: latest
 
 stages:
   - build
@@ -18,14 +17,14 @@ build_and_push:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
   before_script:
-    # GHCR 로그인
-    - echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
+    # GitLab Container Registry 로그인 (내장 변수)
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
 
   script:
     # Docker 이미지 빌드
-    - docker build -t $REGISTRY/$IMAGE_NAME:$IMAGE_TAG .
-    - docker tag $REGISTRY/$IMAGE_NAME:$IMAGE_TAG $REGISTRY/$IMAGE_NAME:latest
+    - docker build -t $CI_REGISTRY_IMAGE:$IMAGE_TAG .
+    - docker tag $CI_REGISTRY_IMAGE:$IMAGE_TAG $CI_REGISTRY_IMAGE:$IMAGE_LATEST
 
     # Docker 이미지 Push
-    - docker push $REGISTRY/$IMAGE_NAME:$IMAGE_TAG
-    - docker push $REGISTRY/$IMAGE_NAME:latest
+    - docker push $CI_REGISTRY_IMAGE:$IMAGE_TAG
+    - docker push $CI_REGISTRY_IMAGE:$IMAGE_LATEST
