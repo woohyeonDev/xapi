@@ -35,11 +35,11 @@ my_app_logger = logging.getLogger("app")
 my_app_logger.setLevel(logging.INFO)
 
 # 4. 파일 핸들러 추가 (선택사항)
-file_handler = logging.FileHandler("logs/server.log", encoding="utf-8")
-file_handler.setFormatter(
-    logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
-)
-my_app_logger.addHandler(file_handler)
+# file_handler = logging.FileHandler("logs/server.log", encoding="utf-8")
+# file_handler.setFormatter(
+#     logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+# )
+# my_app_logger.addHandler(file_handler)
 
 app = FastAPI(title="xAPI LRS")
 
