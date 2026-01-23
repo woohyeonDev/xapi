@@ -1,0 +1,2 @@
+class XAPIVersionMissing(Exception):
+    pass
