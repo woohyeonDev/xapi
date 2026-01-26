@@ -4,9 +4,10 @@ import uuid
 
 from sqlalchemy import Boolean, DateTime, ForeignKeyConstraint, Index, Integer, LargeBinary, PrimaryKeyConstraint, Text, UniqueConstraint, Uuid, text
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from app.core.base import Base
+class Base(DeclarativeBase):
+    pass
 
 
 class Activities(Base):
@@ -66,6 +67,50 @@ class Attachments(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
 
 
+class Icons(Base):
+    __tablename__ = 'icons'
+    __table_args__ = (
+        PrimaryKeyConstraint('id', name='icons_pkey'),
+        UniqueConstraint('name', name='icons_name_unique')
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    svg: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
+    category: Mapped[Optional[str]] = mapped_column(Text)
+
+
+class MenuGroups(Base):
+    __tablename__ = 'menu_groups'
+    __table_args__ = (
+        PrimaryKeyConstraint('id', name='menu_groups_pkey'),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text('0'))
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('true'))
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
+    icon: Mapped[Optional[str]] = mapped_column(Text)
+
+    menu_items: Mapped[list['MenuItems']] = relationship('MenuItems', back_populates='group')
+
+
+class Roles(Base):
+    __tablename__ = 'roles'
+    __table_args__ = (
+        PrimaryKeyConstraint('id', name='roles_pkey'),
+        UniqueConstraint('name', name='roles_name_key')
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text)
+
+
 class Statements(Base):
     __tablename__ = 'statements'
     __table_args__ = (
@@ -98,7 +143,7 @@ class Users(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=text('gen_random_uuid()'))
     email: Mapped[str] = mapped_column(Text, nullable=False)
     hashed_password: Mapped[str] = mapped_column(Text, nullable=False)
-    role: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'user'"))
+    role: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'user'::text"))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('true'))
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
@@ -166,23 +211,6 @@ class Clients(Base):
     user: Mapped['Users'] = relationship('Users', back_populates='clients')
 
 
-class MenuGroups(Base):
-    __tablename__ = 'menu_groups'
-    __table_args__ = (
-        PrimaryKeyConstraint('id', name='menu_groups_pkey'),
-    )
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    name: Mapped[str] = mapped_column(Text, nullable=False)
-    icon: Mapped[Optional[str]] = mapped_column(Text)
-    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text('0'))
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('true'))
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
-
-    items: Mapped[list['MenuItems']] = relationship('MenuItems', back_populates='group')
-
-
 class MenuItems(Base):
     __tablename__ = 'menu_items'
     __table_args__ = (
@@ -195,14 +223,14 @@ class MenuItems(Base):
     group_id: Mapped[int] = mapped_column(Integer, nullable=False)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     url: Mapped[str] = mapped_column(Text, nullable=False)
-    icon: Mapped[Optional[str]] = mapped_column(Text)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text('0'))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('true'))
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
+    icon: Mapped[Optional[str]] = mapped_column(Text)
 
-    group: Mapped['MenuGroups'] = relationship('MenuGroups', back_populates='items')
-    role_permissions: Mapped[list['RoleMenuPermissions']] = relationship('RoleMenuPermissions', back_populates='menu_item')
+    group: Mapped['MenuGroups'] = relationship('MenuGroups', back_populates='menu_items')
+    role_menu_permissions: Mapped[list['RoleMenuPermissions']] = relationship('RoleMenuPermissions', back_populates='menu_item')
 
 
 class RoleMenuPermissions(Base):
@@ -217,26 +245,4 @@ class RoleMenuPermissions(Base):
     menu_item_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
 
-    menu_item: Mapped['MenuItems'] = relationship('MenuItems', back_populates='role_permissions')
-
-
-class Icons(Base):
-    __tablename__ = 'icons'
-    __table_args__ = (
-        PrimaryKeyConstraint('id', name='icons_pkey'),
-        UniqueConstraint('name', name='icons_name_unique')
-    )
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    name: Mapped[str] = mapped_column(Text, nullable=False)
-    svg: Mapped[str] = mapped_column(Text, nullable=False)
-    category: Mapped[Optional[str]] = mapped_column(Text)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
-
-
-class Role(Base):
-    __tablename__ = 'roles'
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(Text, unique=True) # "admin", "manager" 등
-    description: Mapped[str] = mapped_column(Text, nullable=True)
+    menu_item: Mapped['MenuItems'] = relationship('MenuItems', back_populates='role_menu_permissions')

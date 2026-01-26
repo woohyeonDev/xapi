@@ -9,8 +9,11 @@ import sys
 
 sys.path.append(os.path.abspath(os.getcwd()))
 
+from dotenv import load_dotenv
+load_dotenv()
+
 from app.core.base import Base
-from app.models.generated import Statements  # 모델 import (중요!)
+import app.models.generated  # 모든 모델 import (중요!)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -18,7 +21,9 @@ config = context.config
 
 
 def get_url():
-    return "postgresql://postgres:1234@localhost:5432/postgres"
+    url = os.getenv("DATABASE_URL", "")
+    # alembic은 sync driver 사용 → asyncpg를 psycopg2로 변환
+    return url.replace("+asyncpg", "")
 
 
 config.set_main_option("sqlalchemy.url", get_url())
