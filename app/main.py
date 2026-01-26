@@ -95,3 +95,11 @@ async def add_xapi_version_header(request: Request, call_next):
         version = "2.0.0"
     response.headers["X-Experience-API-Version"] = version
     return response
+
+@app.get("/", tags=["Root"])
+async def root():
+    return {
+        "message": "xAPI LRS Server is running",
+        "status": "success",
+        "docs": "/docs"
+    }
