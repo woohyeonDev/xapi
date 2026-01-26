@@ -3,8 +3,9 @@
 import base64
 import json
 import re
-import secrets
 import uuid
+
+import bcrypt
 
 from fastapi import HTTPException, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -92,7 +93,7 @@ async def verify_basic_auth(username: str, password: str, db: AsyncSession) -> C
             status_code=401, headers={"WWW-Authenticate": 'Basic realm="LRS"'}
         )
 
-    if not secrets.compare_digest(password, client.api_secret):
+    if not bcrypt.checkpw(password.encode("utf-8"), client.api_secret.encode("utf-8")):
         raise HTTPException(
             status_code=401, headers={"WWW-Authenticate": 'Basic realm="LRS"'}
         )
