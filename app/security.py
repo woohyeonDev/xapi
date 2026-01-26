@@ -5,7 +5,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from starlette.status import HTTP_401_UNAUTHORIZED
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-import bcrypt
+import hashlib
 
 from app.exceptions import XAPIVersionMissing
 from app.core.database import get_db
@@ -41,7 +41,8 @@ async def xapi_auth(
             status_code=401, headers={"WWW-Authenticate": 'Basic realm="LRS"'}
         )
 
-    if not bcrypt.checkpw(credentials.password.encode("utf-8"), client.api_secret.encode("utf-8")):
+    hashed_password = hashlib.sha256(credentials.password.encode("utf-8")).hexdigest()
+    if hashed_password != client.api_secret:
         logger.info("[AUTH] FAIL: password mismatch")
         raise HTTPException(
             status_code=401, headers={"WWW-Authenticate": 'Basic realm="LRS"'}
