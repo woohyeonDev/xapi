@@ -3,15 +3,6 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-
-from app.domains.xapi.statement.api import router as statements_router
-from app.domains.xapi.activity.api import router as activities_router
-from app.domains.xapi.agent.api import router as agents_router
-from app.domains.xapi.activity_profile.api import router as activity_profile_router
-from app.domains.xapi.activity_state.api import router as activity_state_router
-from app.domains.xapi.agent_profile.api import router as agent_profile_router
-from app.domains.xapi.about.api import router as about_router
-
 from app.domains.xapi_v2.statement.api import router as statements_v2_router
 from app.domains.xapi_v2.activity.api import router as activities_v2_router
 from app.domains.xapi_v2.agent.api import router as agents_v2_router
@@ -51,16 +42,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         status_code=400,
         content={"error": exc.errors(), "body": exc.body},
     )
-
-
-# xAPI Routers
-app.include_router(statements_router, prefix="/xapi")
-app.include_router(activities_router, prefix="/xapi")
-app.include_router(agents_router, prefix="/xapi")
-app.include_router(activity_profile_router, prefix="/xapi")
-app.include_router(activity_state_router, prefix="/xapi")
-app.include_router(agent_profile_router, prefix="/xapi")
-app.include_router(about_router, prefix="/xapi")
 
 # xAPI v2 Routers
 app.include_router(statements_v2_router, prefix="/xapi/v2")

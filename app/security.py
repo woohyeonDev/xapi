@@ -11,7 +11,7 @@ from app.models.generated import Clients
 
 security = HTTPBasic()
 
-from app.domains.xapi.statement.api_helper import VALID_VERSIONS
+from app.domains.xapi_v2.statement.api_helper import VALID_VERSIONS
 VALID_XAPI_VERSIONS = VALID_VERSIONS
 
 
