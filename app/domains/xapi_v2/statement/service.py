@@ -174,7 +174,7 @@ class StatementService:
                 more_params["ascending"] = "true"
 
             more_params["cursor"] = next_cursor
-            result["more"] = f"/xapi/statements?{urlencode(more_params)}"
+            result["more"] = f"/xapi/v2/statements?{urlencode(more_params)}"
 
         return result
 
