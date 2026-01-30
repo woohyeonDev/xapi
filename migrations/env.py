@@ -7,13 +7,31 @@ from alembic import context
 import os
 import sys
 
-sys.path.append(os.path.abspath(os.getcwd()))
+# 프로젝트 루트를 파이썬 경로에 추가
+sys.path.insert(0, os.path.realpath(os.path.join(os.path.dirname(__file__), '..')))
 
 from dotenv import load_dotenv
 load_dotenv()
 
-from app.core.base import Base
-import app.models.generated  # 모든 모델 import (중요!)
+# --- SQLAlchemy Base 및 모델 임포트 ---
+from app.models.generated import (
+    Base,
+    Activities,
+    ActivityProfile,
+    ActivityState,
+    Agents,
+    AgentProfile,
+    Attachments,
+    Clients,
+    Icons,
+    MenuGroups,
+    MenuItems,
+    RoleMenuPermissions,
+    Roles,
+    Statements,
+    Users,
+)
+# ------------------------------------
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
