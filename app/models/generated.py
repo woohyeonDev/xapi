@@ -118,6 +118,7 @@ class Statements(Base):
         Index('statements_actor_idx', 'actor'),
         Index('statements_hash_idx', 'hash'),
         Index('statements_object_idx', 'object'),
+        Index('statements_stored_idx', 'stored'),
         Index('statements_timestamp_idx', 'timestamp'),
         Index('statements_verb_idx', 'verb')
     )

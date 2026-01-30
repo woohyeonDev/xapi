@@ -14,6 +14,8 @@ RUN uv sync --no-dev
 
 # 소스 복사
 COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
 
 # FastAPI 포트
 EXPOSE 80

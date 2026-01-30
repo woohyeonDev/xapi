@@ -46,7 +46,7 @@ class StatementService:
                 await self.agent_repository.upsert(actor)
 
     def get_about(self) -> dict:
-        from app.domains.xapi.statement.api_helper import VALID_VERSIONS
+        from app.domains.xapi_v2.statement.api_helper import VALID_VERSIONS
         return {"version": sorted(list(VALID_VERSIONS))}
 
     async def get_statements(
