@@ -51,6 +51,7 @@ uv add sqlacodegen
 
 # DB에서 모델 생성
 uv run sqlacodegen postgresql://postgres:1234@34.84.195.185:5432/postgres --outfile app/models/generated.py
+uv run sqlacodegen postgresql://postgres:2kw1PgV3vo@postgres-postgresql.infra:5432/postgres --outfile app/models/generated.py
 ```
 
 생성 후 `app/models/generated.py`에서 Base import를 수정해야 합니다:
