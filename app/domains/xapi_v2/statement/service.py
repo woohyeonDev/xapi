@@ -305,8 +305,11 @@ class StatementService:
         voiding_info = self._extract_voiding_info(models)
         await self._validate_voiding_statements(voiding_info)
 
-        # Execute all operations
+        # Collect data for bulk operations
         ids: list[str] = []
+        statements_to_insert: list[dict] = []
+        activities_to_upsert: list[dict] = []
+        agents_to_upsert: list[dict] = []
 
         try:
             for model in models:
@@ -335,9 +338,6 @@ class StatementService:
                     ids.append(existing_id)
                     continue
 
-                # Case 3 제거: unique hash constraint 없으므로 같은 content도 다른 ID로 저장 가능
-                # xAPI 스펙에서는 같은 content를 다른 ID로 저장하는 것을 금지하지 않음
-
                 # Normalize version to full 3-part format (xAPI spec XAPI-00333)
                 stmt_version = raw_data.get("version") or version
                 if stmt_version == "2.0":
@@ -359,24 +359,44 @@ class StatementService:
                 # Normalize contextActivities to arrays (xAPI spec requirement)
                 statement = normalize_context_activities(statement)
 
-                # Store new statement
-                await self.repository.create(
-                    id=id,
-                    statement=statement,
-                    actor=raw_data["actor"],
-                    verb=raw_data["verb"],
-                    object=raw_data["object"],
-                    timestamp=datetime.fromisoformat(timestamp.replace("Z", "+00:00")),
-                    hash=hash,
-                )
+                # Collect for bulk insert
+                statements_to_insert.append({
+                    "id": id,
+                    "statement": statement,
+                    "actor": raw_data["actor"],
+                    "verb": raw_data["verb"],
+                    "object": raw_data["object"],
+                    "timestamp": datetime.fromisoformat(timestamp.replace("Z", "+00:00")),
+                    "hash": hash,
+                })
 
-                # Extract and persist activities/agents from the statement
-                await self._extract_and_persist_entities(statement)
+                # Collect activities and agents for bulk upsert
+                obj = statement.get("object", {})
+                if obj.get("objectType", "Activity") == "Activity" and obj.get("id"):
+                    activities_to_upsert.append({
+                        "id": obj["id"],
+                        "definition": obj.get("definition")
+                    })
+
+                actor = statement.get("actor", {})
+                if actor.get("objectType", "Agent") == "Agent":
+                    agents_to_upsert.append(actor)
 
                 ids.append(id)
 
+            # Bulk insert statements
+            if statements_to_insert:
+                await self.repository.bulk_create(statements_to_insert)
+
+            # Bulk upsert activities
+            if activities_to_upsert and self.activity_repository:
+                await self.activity_repository.bulk_upsert(activities_to_upsert)
+
+            # Bulk upsert agents
+            if agents_to_upsert and self.agent_repository:
+                await self.agent_repository.bulk_upsert(agents_to_upsert)
+
             # Flush all statements to DB before voiding
-            # (필요: 같은 배치에서 타겟 statement와 voiding statement가 함께 올 수 있음)
             await self.repository.flush()
 
             # Void target statements
@@ -387,14 +407,13 @@ class StatementService:
                     f"[VOID] Voiding statement IDs: {voiding_info['voiding_statement_ids']}"
                 )
 
-                # Pass all target_ids to repository, let it update valid ones.
                 rows_updated = await self.repository.void_statements(
                     ids=voiding_info["target_ids"]
                 )
                 logger.info(f"[VOID] Rows updated: {rows_updated}")
 
             await self.repository.commit()
-            logger.info(f"[STORE] Successfully committed statements: {ids}")
+            logger.info(f"[STORE] Successfully committed {len(statements_to_insert)} statements")
         except HTTPException:
             await self.repository.rollback()
             raise

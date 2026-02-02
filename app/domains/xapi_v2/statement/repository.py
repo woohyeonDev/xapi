@@ -426,6 +426,32 @@ class StatementRepository:
         self.session.add(stmt)
         return stmt
 
+    async def bulk_create(self, statements_data: list[dict]) -> None:
+        """Bulk insert statements for better performance."""
+        if not statements_data:
+            return
+
+        from sqlalchemy.dialects.postgresql import insert
+
+        # Convert IDs to UUID
+        values = [
+            {
+                "id": UUID(data["id"]),
+                "statement": data["statement"],
+                "actor": data["actor"],
+                "verb": data["verb"],
+                "object": data["object"],
+                "timestamp": data["timestamp"],
+                "hash": data["hash"],
+            }
+            for data in statements_data
+        ]
+
+        stmt = insert(Statements).values(values)
+        # On conflict do nothing (duplicates already filtered in service)
+        stmt = stmt.on_conflict_do_nothing(index_elements=["id"])
+        await self.session.execute(stmt)
+
     async def void_statements(self, ids: list[str]) -> int:
         """Mark statements as voided."""
         logger.info(f"[REPO] void_statements called with ids: {ids}")

@@ -72,5 +72,29 @@ class ActivityRepository:
         await self.session.execute(stmt)
         return await self.find_by_id(activity_id)
 
+    async def bulk_upsert(self, activities: list[dict]) -> None:
+        """Bulk upsert activities for better performance.
+
+        Args:
+            activities: List of dicts with 'id' and optional 'definition'
+        """
+        if not activities:
+            return
+
+        # Simple bulk insert with on_conflict_do_update
+        # Note: This doesn't do deep merge for simplicity/performance
+        for activity in activities:
+            stmt = insert(Activities).values(
+                id=activity["id"],
+                definition=activity.get("definition")
+            )
+            stmt = stmt.on_conflict_do_update(
+                index_elements=["id"],
+                set_={
+                    "definition": stmt.excluded.definition,
+                },
+            )
+            await self.session.execute(stmt)
+
     async def commit(self) -> None:
         await self.session.commit()

@@ -74,5 +74,29 @@ class AgentRepository:
             return existing
         return await self.upsert(agent_data)
 
+    async def bulk_upsert(self, agents: list[dict]) -> None:
+        """Bulk upsert agents for better performance.
+
+        Args:
+            agents: List of agent data dicts
+        """
+        if not agents:
+            return
+
+        for agent_data in agents:
+            ifi = extract_ifi(agent_data)
+            if not ifi:
+                continue
+
+            ifi_type, ifi_value = ifi
+
+            stmt = insert(Agents).values(
+                ifi_type=ifi_type, ifi_value=ifi_value, agent_data=agent_data
+            )
+            stmt = stmt.on_conflict_do_update(
+                constraint="agents_ifi_unique", set_={"agent_data": agent_data}
+            )
+            await self.session.execute(stmt)
+
     async def commit(self) -> None:
         await self.session.commit()

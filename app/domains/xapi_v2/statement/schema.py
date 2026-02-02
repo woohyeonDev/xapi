@@ -254,7 +254,8 @@ class ActivityDefinition(BaseModel):
     source: Optional[List[InteractionComponent]] = None
     target: Optional[List[InteractionComponent]] = None
     steps: Optional[List[InteractionComponent]] = None
-    extensions: Optional[Dict[str, Any]] = None
+    # TODO: 원복 시 Optional[Dict[str, Any]]로 변경
+    extensions: Optional[Any] = None
 
     @field_validator(
         "name",
@@ -295,10 +296,12 @@ class ActivityDefinition(BaseModel):
             return validate_iri(v)
         return v
 
+    # TODO: 원복 시 타입 힌트를 Optional[Dict[str, Any]]로 변경
     @field_validator("extensions")
     @classmethod
-    def check_extensions(cls, v: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-        if v is not None:
+    def check_extensions(cls, v: Any) -> Any:
+        # 딕셔너리인 경우에만 IRI 키 검증
+        if v is not None and isinstance(v, dict):
             for key in v.keys():
                 validate_iri(key)
         return v
@@ -385,7 +388,8 @@ class Result(BaseModel):
     completion: Optional[bool] = None
     response: Optional[str] = None
     duration: Optional[DurationStr] = None
-    extensions: Optional[Dict[str, Any]] = None
+    # TODO: 원복 시 Optional[Dict[str, Any]]로 변경
+    extensions: Optional[Any] = None
 
     @field_validator(
         "score", "success", "completion", "response", "duration", "extensions"
@@ -394,10 +398,11 @@ class Result(BaseModel):
     def check_optional_not_none(cls, v: Any) -> Any:
         return check_not_none(v)
 
+    # TODO: 원복 시 타입 힌트를 Optional[Dict[str, Any]]로 변경
     @field_validator("extensions")
     @classmethod
-    def check_extensions(cls, v: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-        if v is not None:
+    def check_extensions(cls, v: Any) -> Any:
+        if v is not None and isinstance(v, dict):
             for key in v.keys():
                 validate_iri(key)
         return v
@@ -495,7 +500,8 @@ class Context(BaseModel):
     platform: Optional[str] = None
     language: Optional[LanguageTagStr] = None
     statement: Optional[StatementRef] = None
-    extensions: Optional[Dict[str, Any]] = None
+    # TODO: 원복 시 Optional[Dict[str, Any]]로 변경
+    extensions: Optional[Any] = None
 
     @field_validator(
         "registration",
@@ -514,10 +520,11 @@ class Context(BaseModel):
     def check_optional_not_none(cls, v: Any) -> Any:
         return check_not_none(v)
 
+    # TODO: 원복 시 타입 힌트를 Optional[Dict[str, Any]]로 변경
     @field_validator("extensions")
     @classmethod
-    def check_extensions(cls, v: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
-        if v is not None:
+    def check_extensions(cls, v: Any) -> Any:
+        if v is not None and isinstance(v, dict):
             for key in v.keys():
                 validate_iri(key)
         return v
