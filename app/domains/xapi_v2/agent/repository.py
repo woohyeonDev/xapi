@@ -83,20 +83,30 @@ class AgentRepository:
         if not agents:
             return
 
+        # Extract IFI and deduplicate by (ifi_type, ifi_value)
+        unique_agents = {}
         for agent_data in agents:
             ifi = extract_ifi(agent_data)
             if not ifi:
                 continue
+            unique_agents[ifi] = agent_data
 
-            ifi_type, ifi_value = ifi
+        if not unique_agents:
+            return
 
-            stmt = insert(Agents).values(
-                ifi_type=ifi_type, ifi_value=ifi_value, agent_data=agent_data
-            )
-            stmt = stmt.on_conflict_do_update(
-                constraint="agents_ifi_unique", set_={"agent_data": agent_data}
-            )
-            await self.session.execute(stmt)
+        # Build values list for true bulk insert
+        values = [
+            {"ifi_type": ifi[0], "ifi_value": ifi[1], "agent_data": data}
+            for ifi, data in unique_agents.items()
+        ]
+
+        # Single bulk insert with on_conflict_do_update (1 DB round-trip)
+        stmt = insert(Agents).values(values)
+        stmt = stmt.on_conflict_do_update(
+            constraint="agents_ifi_unique",
+            set_={"agent_data": stmt.excluded.agent_data},
+        )
+        await self.session.execute(stmt)
 
     async def commit(self) -> None:
         await self.session.commit()

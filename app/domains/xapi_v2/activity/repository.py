@@ -81,20 +81,22 @@ class ActivityRepository:
         if not activities:
             return
 
-        # Simple bulk insert with on_conflict_do_update
-        # Note: This doesn't do deep merge for simplicity/performance
-        for activity in activities:
-            stmt = insert(Activities).values(
-                id=activity["id"],
-                definition=activity.get("definition")
-            )
-            stmt = stmt.on_conflict_do_update(
-                index_elements=["id"],
-                set_={
-                    "definition": stmt.excluded.definition,
-                },
-            )
-            await self.session.execute(stmt)
+        # Deduplicate by id (keep last occurrence)
+        unique_activities = {a["id"]: a for a in activities}
+
+        # Build values list for true bulk insert
+        values = [
+            {"id": aid, "definition": data.get("definition")}
+            for aid, data in unique_activities.items()
+        ]
+
+        # Single bulk insert with on_conflict_do_update (1 DB round-trip)
+        stmt = insert(Activities).values(values)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["id"],
+            set_={"definition": stmt.excluded.definition},
+        )
+        await self.session.execute(stmt)
 
     async def commit(self) -> None:
         await self.session.commit()
