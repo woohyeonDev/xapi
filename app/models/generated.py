@@ -150,6 +150,7 @@ class Users(Base):
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
 
     clients: Mapped[list['Clients']] = relationship('Clients', back_populates='user')
+    conversations: Mapped[list['Conversations']] = relationship('Conversations', back_populates='user')
 
 
 class ActivityState(Base):
@@ -247,3 +248,39 @@ class RoleMenuPermissions(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
 
     menu_item: Mapped['MenuItems'] = relationship('MenuItems', back_populates='role_menu_permissions')
+
+
+class Conversations(Base):
+    __tablename__ = 'conversations'
+    __table_args__ = (
+        ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE', name='conversations_user_id_fkey'),
+        PrimaryKeyConstraint('id', name='conversations_pkey'),
+        Index('idx_conversations_user_id', 'user_id'),
+        Index('idx_conversations_updated_at', 'updated_at')
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=text('gen_random_uuid()'))
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'새 대화'"))
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
+
+    user: Mapped['Users'] = relationship('Users', back_populates='conversations')
+    messages: Mapped[list['Messages']] = relationship('Messages', back_populates='conversation')
+
+
+class Messages(Base):
+    __tablename__ = 'messages'
+    __table_args__ = (
+        ForeignKeyConstraint(['conversation_id'], ['conversations.id'], ondelete='CASCADE', name='messages_conversation_id_fkey'),
+        PrimaryKeyConstraint('id', name='messages_pkey'),
+        Index('idx_messages_conversation_id', 'conversation_id')
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=text('gen_random_uuid()'))
+    conversation_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)  # CHECK constraint는 마이그레이션에서 추가
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, server_default=text('CURRENT_TIMESTAMP'))
+
+    conversation: Mapped['Conversations'] = relationship('Conversations', back_populates='messages')
